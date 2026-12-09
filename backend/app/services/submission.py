@@ -168,11 +168,8 @@ def _deliver(config: dict[str, Any], outgoing: OutgoingApplication) -> Submissio
     try:
         with smtplib.SMTP(config["host"], config["port"], timeout=SMTP_TIMEOUT_SECONDS) as client:
             client.ehlo()
-            try:
-                client.starttls()
-                client.ehlo()
-            except smtplib.SMTPNotSupportedError:
-                pass
+            client.starttls()
+            client.ehlo()
             if config["username"]:
                 client.login(config["username"], config["password"])
             client.send_message(mail)

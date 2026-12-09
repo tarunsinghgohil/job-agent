@@ -124,13 +124,8 @@ class EmailChannel(NotificationAdapter):
         try:
             with smtplib.SMTP(self.host, self.port, timeout=HTTP_TIMEOUT_SECONDS) as client:
                 client.ehlo()
-                try:
-                    client.starttls()
-                    client.ehlo()
-                except smtplib.SMTPNotSupportedError:
-                    # Plaintext-only relays (internal port 25) still deliver; refusing
-                    # here would silently disable notifications on such a setup.
-                    pass
+                client.starttls()
+                client.ehlo()
                 if self.username:
                     client.login(self.username, self.password)
                 client.send_message(mail)

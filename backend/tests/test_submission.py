@@ -313,6 +313,28 @@ def test_unconfigured_smtp_fails_loudly_rather_than_silently(db, engine):
         session.close()
 
 
+def test_smtp_without_starttls_refuses_application_email():
+    from app.services import submission
+
+    server = MagicMock()
+    server.starttls.side_effect = submission.smtplib.SMTPNotSupportedError(
+        "STARTTLS is not available"
+    )
+    with patch("app.services.submission.smtplib.SMTP") as smtp:
+        smtp.return_value.__enter__.return_value = server
+        result = submission._deliver(
+            {"host": "smtp.example.com", "port": 587, "from_address": "me@example.com"},
+            submission.OutgoingApplication(
+                to_address="careers@example.com", subject="Application", body="Hello"
+            ),
+        )
+
+    assert result.ok is False
+    assert "SMTPNotSupportedError" in result.message
+    server.login.assert_not_called()
+    server.send_message.assert_not_called()
+
+
 # --------------------------------------------------------------------------
 # Auto-apply agent gating
 # --------------------------------------------------------------------------

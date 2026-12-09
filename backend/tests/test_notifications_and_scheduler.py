@@ -323,6 +323,39 @@ def test_unconfigured_adapter_returns_failure_without_network(channel_type):
     assert "not configured" in result.message
 
 
+def test_email_channel_refuses_plaintext_when_starttls_is_unsupported(monkeypatch):
+    from unittest.mock import MagicMock
+
+    from app.services.notifications import email_channel
+    from app.services.notifications.email_channel import EmailChannel
+
+    server = MagicMock()
+    server.starttls.side_effect = email_channel.smtplib.SMTPNotSupportedError(
+        "STARTTLS is not available"
+    )
+    smtp = MagicMock()
+    smtp.return_value.__enter__.return_value = server
+    monkeypatch.setattr(email_channel.smtplib, "SMTP", smtp)
+
+    channel = EmailChannel(
+        {
+            "to_address": "owner@example.com",
+            "host": "smtp.example.com",
+            "username": "owner@example.com",
+            "from_address": "owner@example.com",
+        },
+        credential="test-password",
+    )
+    result = channel.send(
+        NotificationMessage(subject="Test", body="Private notification", event_type="test")
+    )
+
+    assert result.ok is False
+    assert "SMTPNotSupportedError" in result.message
+    server.login.assert_not_called()
+    server.send_message.assert_not_called()
+
+
 def test_whatsapp_template_placeholders_render():
     from app.services.notifications.whatsapp_channel import render_template
 
